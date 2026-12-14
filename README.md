@@ -4,7 +4,7 @@
 
 <h1>Jarvis</h1>
 
-<p><strong>Talk to your computer like Jarvis.</strong></p>
+<p><strong>Just say "Hey Jarvis" — or hold the keys and talk to your computer like Jarvis.</strong></p>
 
 <p>It sees your screen, points, draws, clicks and calls tools, all grounded in your second brain.</p>
 
