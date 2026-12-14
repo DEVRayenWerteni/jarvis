@@ -50,12 +50,13 @@ Each provider's own privacy policy applies to what is sent to it.
 - **macOS:** speech is turned into text on your Mac by Apple's on-device recognizer. On Macs where on-device
   recognition isn't available, Apple's recognizer may use Apple's servers, under Apple's terms.
 - **Windows and Linux:** speech is turned into text on your computer (Parakeet).
-- The microphone is used only while you hold the talk keys (or, on Linux with Wayland, from your talk shortcut
-  until you press it again or pause).
-- **Wake word (macOS, off by default):** when you turn it on, the microphone stays open so Jarvis can hear
-  "Hey Jarvis", and macOS shows its microphone dot the whole time. That audio is turned into text only on your Mac
-  (it never starts on a Mac that would need Apple's servers). Nothing is kept or sent anywhere until you say the phrase;
-  the log notes only when it heard speech and how close that came to the phrase, never what was said.
+- The microphone is used while you hold the talk keys (or, on Linux with Wayland, from your talk shortcut
+  until you press it again or pause), and while the wake word is on (below).
+- **Wake word (on by default):** the microphone stays open so Jarvis can hear "Hey Jarvis" (macOS shows its
+  microphone dot the whole time), and that audio is turned into text on your computer: on a Mac only by Apple's
+  on-device recognizer (it never starts on a Mac that would need Apple's servers), on Windows and Linux by Parakeet.
+  Nothing is kept or sent anywhere until you say the phrase; the log notes only when it heard speech and how close
+  that came to the phrase, never what was said. Turn it off in the panel's Listening page.
 - **Memory sync (off by default):** if you choose a sync folder, Jarvis writes your reminders, commitments and
   remembered facts to `Jarvis Sync/<random id>.json` in it, so your other computer can read them. Everything in that
   folder is encrypted (AES-256-GCM) with a key made from a passphrase you type on each computer; the key is kept in

@@ -164,6 +164,7 @@ function startSidekick(home) {
   const sk = startSidekick(home);
   const first = await sk.next((m) => m.type === 'voice_config');
   assert.equal(first.live, false, 'CP-14 starts in Classic');
+  assert.equal(first.wake, true, 'CP-14 the wake word is on by default, so "Hey Jarvis" works out of the box');
   for (const k of ['enabled', 'mute', 'sound', 'wake', 'wakeName', 'lang', 'live']) assert.ok(k in first, `CP-14 voice_config has ${k}`);
 
   // Live picked in setup: the helper is told, and a restarted helper (voice_ready) gets the settings again.

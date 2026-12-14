@@ -444,13 +444,16 @@
       heard = null;
       panel()?.close();
       listenTake++;
+      // Heard "Hey Jarvis" (mode wake): its own rising chirp, so waking up is audible at once.
+      const woken = m.mode === 'wake';
+      const cue = woken ? 'wake' : 'listen';
       // Notch mode: the capsule listens (the cursor pill is switched off then, voice/wave.swift).
       if (notchOn()) {
         waveTurn = false;
         thought?.end(); thought = null;
         if (a.visible) a.hide();
         N().listen();
-        Jarvis.sfx?.play('listen');
+        Jarvis.sfx?.play(cue);
         return;
       }
       // macOS: the listening shows as voice bars beside the cursor, so the sidekick steps away until it answers.
@@ -458,9 +461,10 @@
         waveTurn = true;
         thought?.end(); thought = null;
         if (a.visible) a.hide();
-        Jarvis.sfx?.play('listen');
+        Jarvis.sfx?.play(cue);
         return;
       }
+      if (woken) Jarvis.sfx?.play('wake');
       listen = a.listen({ placeholder: m.mode === 'handsfree' ? 'Listening… tap again to send' : 'Listening…' });
     } else if (m.type === 'partial') { listen?.set(m.text); if (notchOn()) N().heard(m.text); }
     else if (m.type === 'level') { listen?.level(m.v); if (notchOn()) N().level(m.v); }

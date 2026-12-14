@@ -52,7 +52,7 @@ cd jarvis/showcase/tauri
 ```md
 # how-it-works.md
 
-1. Hold ⌃ + ⌥ and talk
+1. Hold ⌃ + ⌥ and talk, or just say "Hey Jarvis"
 2. Jarvis reads your notes
 3. It answers out loud
 4. It points, draws or clicks
@@ -92,6 +92,7 @@ your-notes/
 # shortcuts.md
 
 talk       ⌃ + ⌥        Ctrl + Alt
+wake       say "Hey Jarvis"     (on by default)
 highlight  ⌃ + ⌘        (Mac: hold and circle)
 type       ⌥ + ⌘        Ctrl + Shift
 show       ⌃ + ⌥ + S    Ctrl + Shift + S
