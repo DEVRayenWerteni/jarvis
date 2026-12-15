@@ -1,6 +1,13 @@
 {
   "updates": [
     {
+      "version": null,
+      "date": "2026-12-14",
+      "items": [
+        { "kind": "new", "title": "Hey Jarvis wakes me", "text": "The wake word is on from the start: say it and Jarvis perks up with a chirp." }
+      ]
+    },
+    {
       "version": "0.2.12",
       "date": "2026-11-27",
       "items": [

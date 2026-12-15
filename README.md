@@ -4,7 +4,7 @@
 
 <h1>Jarvis</h1>
 
-<p><strong>Talk to your computer like Jarvis.</strong></p>
+<p><strong>Just say "Hey Jarvis" — or hold the keys and talk to your computer like Jarvis.</strong></p>
 
 <p>It sees your screen, points, draws, clicks and calls tools, all grounded in your second brain.</p>
 
@@ -27,19 +27,19 @@
 macOS and Linux:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/EricTechPro/jarvis/main/get.sh | bash
+curl -fsSL https://raw.githubusercontent.com/DEVRayenWerteni/jarvis/main/get.sh | bash
 ```
 
 Windows (PowerShell):
 
 ```powershell
-curl.exe -fsSL https://raw.githubusercontent.com/EricTechPro/jarvis/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
+curl.exe -fsSL https://raw.githubusercontent.com/DEVRayenWerteni/jarvis/main/get.ps1 | powershell -NoProfile -ExecutionPolicy Bypass -Command -
 ```
 
 Build from source instead:
 
 ```bash
-git clone https://github.com/EricTechPro/jarvis.git
+git clone https://github.com/DEVRayenWerteni/jarvis.git
 cd jarvis/showcase/tauri
 (cd sidecar && npm ci && npm test)
 ./build.sh
@@ -52,7 +52,7 @@ cd jarvis/showcase/tauri
 ```md
 # how-it-works.md
 
-1. Hold ⌃ + ⌥ and talk
+1. Hold ⌃ + ⌥ and talk, or just say "Hey Jarvis"
 2. Jarvis reads your notes
 3. It answers out loud
 4. It points, draws or clicks
@@ -92,6 +92,7 @@ your-notes/
 # shortcuts.md
 
 talk       ⌃ + ⌥        Ctrl + Alt
+wake       say "Hey Jarvis"     (on by default)
 highlight  ⌃ + ⌘        (Mac: hold and circle)
 type       ⌥ + ⌘        Ctrl + Shift
 show       ⌃ + ⌥ + S    Ctrl + Shift + S
