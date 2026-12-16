@@ -352,7 +352,7 @@ pub fn risky(s: &str) -> bool {
 
 /// The waits (by index) that come right after a click or key, so they can end once the page has reacted.
 pub fn react_waits(dos: &[&str]) -> Vec<usize> {
-    let reacts = ["click", "click_text", "press_button", "key", "click_at", "choose"];
+    let reacts = ["click", "click_text", "press_button", "key", "click_at", "choose", "drag"];
     (1..dos.len()).filter(|&i| dos[i] == "wait" && reacts.contains(&dos[i - 1])).collect()
 }
 
@@ -805,6 +805,7 @@ pub fn self_test() -> Vec<(&'static str, bool)> {
         ("wait at the end after a key can end early", react_waits(&["fill", "key", "wait"]) == vec![2]),
         ("a wait first or after typing runs in full", react_waits(&["wait", "type", "wait", "read_window"]).is_empty()),
         ("each wait after a click counts", react_waits(&["click_at", "wait", "click_at", "wait", "take_screenshot"]) == vec![1, 3]),
+        ("wait after a drag, before a screenshot, can end early", react_waits(&["drag", "wait", "take_screenshot"]) == vec![1]),
         ("risky labels need a yes", risky("Delete account") && risky("Place your order") && risky("Cancel my subscription") && risky("Löschen") && risky("削除する")),
         ("everyday labels don't", !risky("Save") && !risky("Undelete") && !risky("Sender name") && !risky("Cancel") && !risky("Payment details")),
         ("cmd is Ctrl on Windows", parse_combo("cmd+a") == Some((MOD_CTRL, 0x41)) && parse_combo("Cmd + S") == Some((MOD_CTRL, 0x53))),

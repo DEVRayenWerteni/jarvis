@@ -20,11 +20,11 @@ export const FAIL_LIMIT = 3;
 export const RAN_NOTHING_FREE = 3;
 export const STUCK_MESSAGE = "these app steps keep failing: stop, take_screenshot once to see what's actually on screen, then either hand it to the operator (send_agent with type operator and a complete brief) or tell the user what's blocking it. No more act_in_app this request.";
 // A goal: act_in_app's first click, by its text or id, so rewordings of one attempt count as one. Clicks by screenshot
-// pixels (click_at) are one goal, AT, wherever they land.
+// pixels (click_at), and drags (they land by pixels too), are one goal, AT, wherever they land.
 const AT = 'act_in_app|@pixels';
 const goalOf = (name, args) => {
-  const s = name === 'act_in_app' && Array.isArray(args?.steps) ? args.steps.find((x) => x?.do === 'click' || x?.do === 'click_text' || x?.do === 'click_at') : null;
-  return !s ? null : s.do === 'click_at' ? AT : `${name}|${String(s.text ?? s.id ?? '').trim().toLowerCase()}`;
+  const s = name === 'act_in_app' && Array.isArray(args?.steps) ? args.steps.find((x) => x?.do === 'click' || x?.do === 'click_text' || x?.do === 'click_at' || x?.do === 'drag') : null;
+  return !s ? null : s.do === 'click_at' || s.do === 'drag' ? AT : `${name}|${String(s.text ?? s.id ?? '').trim().toLowerCase()}`;
 };
 
 // Select all, or a delete key: a plan that clears what's there.

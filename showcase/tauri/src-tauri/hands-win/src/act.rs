@@ -83,6 +83,26 @@ pub fn click(x: f64, y: f64) {
     ms(40);
 }
 
+/// Presses at (x1,y1), slides to (x2,y2) over `secs`, lets go: the primitive behind moving a clip on a timeline,
+/// a slider or a card. The steps between the ends keep the distance travelled per move small enough for apps
+/// that track every one of them (timeline drags notice a jump and cancel).
+pub fn drag(x1: f64, y1: f64, x2: f64, y2: f64, secs: f64) {
+    move_to(x1, y1);
+    ms(60);
+    send(&[mouse_input(MOUSEEVENTF_LEFTDOWN, 0)]);
+    ms(60);
+    let (dx, dy) = (x2 - x1, y2 - y1);
+    let n = (((dx * dx + dy * dy).sqrt() / 32.0).ceil() as i64).clamp(8, 48);
+    let per = (((secs * 1000.0) / n as f64).round() as u64).max(8);
+    for k in 1..=n {
+        let u = k as f64 / n as f64;
+        move_to(x1 + dx * u, y1 + dy * u);
+        ms(per);
+    }
+    send(&[mouse_input(MOUSEEVENTF_LEFTUP, 0)]);
+    ms(40);
+}
+
 /// Turns the wheel at a spot: notches up (positive) or down, and right (positive) or left.
 pub fn wheel(x: f64, y: f64, dy: i32, dx: i32) {
     move_to(x, y);
@@ -851,6 +871,26 @@ impl Ctx {
                 self.done.push(format!("clicked at {},{}", x as i64, y as i64));
                 self.clicked_spot = true;
             }
+            "drag" => {
+                // Press at one spot, release at another: a clip on a timeline, a slider, a card. Points follow
+                // click_at's rule: the window's top-left, or screen points when "global" is set.
+                let (Some(x), Some(y), Some(x2), Some(y2)) = (
+                    s.get("x").and_then(Value::as_f64),
+                    s.get("y").and_then(Value::as_f64),
+                    s.get("x2").and_then(Value::as_f64),
+                    s.get("y2").and_then(Value::as_f64),
+                ) else {
+                    return Err(format!("Step {n}: drag needs x, y, x2 and y2"));
+                };
+                let global = s.get("global").and_then(Value::as_bool) == Some(true);
+                let (gx1, gy1) = if global { (x, y) } else { (self.w.r.x + x, self.w.r.y + y) };
+                let (gx2, gy2) = if global { (x2, y2) } else { (self.w.r.x + x2, self.w.r.y + y2) };
+                let secs = s.get("seconds").and_then(Value::as_f64).unwrap_or(0.4).clamp(0.15, 3.0);
+                self.emit_step("drag", None, Some((gx1, gy1)), "", None);
+                drag(gx1, gy1, gx2, gy2, secs);
+                self.done
+                    .push(format!("dragged from {},{} to {},{}", x as i64, y as i64, x2 as i64, y2 as i64));
+            }
             "wait" => {
                 let secs = s.get("seconds").and_then(Value::as_f64).unwrap_or(0.5).clamp(0.0, 5.0);
                 let end = Instant::now() + Duration::from_secs_f64(secs);
@@ -969,18 +1009,27 @@ pub fn act(arg: &str) -> ! {
                 c.stop(format!("Blocked for safety: {name} came to the front, and I never type or click in it."));
             }
         }
-        if what == "click_at" {
+        if what == "click_at" || what == "drag" {
             if let (Some(x), Some(y)) = (s.get("x").and_then(Value::as_f64), s.get("y").and_then(Value::as_f64)) {
                 let global = s.get("global").and_then(Value::as_bool) == Some(true);
                 let (gx, gy) = if global { (x, y) } else { (c.w.r.x + x, c.w.r.y + y) };
                 if let Some(name) = window_at(gx, gy).and_then(|u| hands_off(&u.exe)) {
                     c.stop(format!("Blocked for safety: that spot is on {name}, and I never click in it."));
                 }
+                // A drag touches both ends: the release point must be as clear as the press.
+                if what == "drag" {
+                    if let (Some(x2), Some(y2)) = (s.get("x2").and_then(Value::as_f64), s.get("y2").and_then(Value::as_f64)) {
+                        let (gx2, gy2) = if global { (x2, y2) } else { (c.w.r.x + x2, c.w.r.y + y2) };
+                        if let Some(name) = window_at(gx2, gy2).and_then(|u| hands_off(&u.exe)) {
+                            c.stop(format!("Blocked for safety: that spot is on {name}, and I never click in it."));
+                        }
+                    }
+                }
             }
         }
         // Raw keys and typing land in the front app: take the cursor and keyboard, and if another app is in front
         // stop instead of typing into it.
-        if ["key", "type", "click_at"].contains(&what) {
+        if ["key", "type", "click_at", "drag"].contains(&what) {
             if !take_real() {
                 let msg = c.busy();
                 c.stop(msg);
@@ -1000,7 +1049,7 @@ pub fn act(arg: &str) -> ! {
         }
     }
     // A click or key may have changed the page: hand back what's there now, so no read_window round trip is needed.
-    let changing = dos.iter().any(|d| ["click", "click_text", "press_button", "key", "click_at", "fill", "choose", "scroll", "set"].contains(d));
+    let changing = dos.iter().any(|d| ["click", "click_text", "press_button", "key", "click_at", "fill", "choose", "scroll", "set", "drag"].contains(d));
     if changing {
         // After a switch to a window the plan opened, show that one while it is still open.
         let w2 = c.switched.then(|| windows().into_iter().find(|x| x.id == c.w.id)).flatten().or_else(|| resolve(&c.target)).unwrap_or_else(|| c.w.clone());
