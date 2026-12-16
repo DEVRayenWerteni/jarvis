@@ -4,6 +4,7 @@
       "version": null,
       "date": "2026-12-14",
       "items": [
+        { "kind": "new", "title": "Drag things around", "text": "A drag step moves clips, sliders and cards: press, hold, move, release." },
         { "kind": "new", "title": "Jarvis works while you're away", "text": "Turn on Away check-ins and Jarvis researches what matters while the PC sits unused." },
         { "kind": "new", "title": "Hey Jarvis wakes me", "text": "The wake word is on from the start: say it and Jarvis perks up with a chirp." }
       ]

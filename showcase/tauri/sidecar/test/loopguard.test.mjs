@@ -275,6 +275,14 @@ assert.equal(LOOP_LIMIT, 3);
   assert.equal(await act2.execute({ target: 'front', steps: at(1, 1) }, {}), 'done.\nNow showing: Doc');
 }
 
+// A drag lands by pixels like click_at, so it is the AT goal too: two failed drags spend its tries and the third
+// is refused before it runs.
+{
+  const [act] = guardTools([{ name: 'act_in_app', execute: async () => { throw new Error('drag slipped'); } }], { request: () => 1, goals: true });
+  const go = (x) => act.execute({ target: 'front', steps: [{ do: 'drag', x, y: 10, x2: x + 5, y2: 60 }] }, {}).then(() => 'ok', (e) => (e.message === STUCK_MESSAGE ? 'stuck' : e.message));
+  assert.deepEqual([await go(10), await go(20), await go(30)], ['drag slipped', 'drag slipped', 'stuck'], 'two failed drags, then refused');
+}
+
 // v0.2.9 Live log (2026-11-27): reason "error" said nothing, so each failure's own words are logged too, with
 // anything quoted (screen text, what was typed), web addresses, emails and paths taken out, at most 200 characters.
 {

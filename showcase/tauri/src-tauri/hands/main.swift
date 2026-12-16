@@ -968,7 +968,7 @@ func ocrFind(_ win: Win?, _ needle: String, all: Bool) -> [[String: Any]] {
 
 /// The waits (by index) that come right after a click or key, so they can end once the page has reacted.
 func reactWaits(_ dos: [String]) -> Set<Int> {
-    let reacts: Set<String> = ["click", "click_text", "press_button", "key", "click_at", "choose"]
+    let reacts: Set<String> = ["click", "click_text", "press_button", "key", "click_at", "choose", "drag"]
     return Set(dos.indices.filter { $0 >= 1 && dos[$0] == "wait" && reacts.contains(dos[$0 - 1]) })
 }
 
@@ -1261,6 +1261,29 @@ func click(_ p: CGPoint) {
         e.post(tap: .cghidEventTap)
         Thread.sleep(forTimeInterval: 0.04)
     }
+}
+/// Presses at `a`, slides to `b` over `secs`, lets go: the primitive behind moving a clip on a timeline, a slider
+/// or a card. There is no accessibility fallback for a drag, so background mode borrows the real cursor first (while
+/// it is borrowed, inBackground is false and moveTo really moves the pointer).
+func drag(_ a: CGPoint, _ b: CGPoint, _ secs: Double) {
+    moveTo(a)
+    Thread.sleep(forTimeInterval: 0.06)
+    if let e = CGEvent(mouseEventSource: src, mouseType: .leftMouseDown, mouseCursorPosition: a, mouseButton: .left) {
+        e.flags = []; e.post(tap: .cghidEventTap)
+    }
+    Thread.sleep(forTimeInterval: 0.06)
+    let dist = hypot(Double(b.x - a.x), Double(b.y - a.y))
+    let n = max(8, min(48, Int(dist / 32) + 1))
+    let per = max(0.008, secs / Double(n))
+    for k in 1...n {
+        let u = CGFloat(k) / CGFloat(n)
+        moveTo(CGPoint(x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u))
+        Thread.sleep(forTimeInterval: per)
+    }
+    if let e = CGEvent(mouseEventSource: src, mouseType: .leftMouseUp, mouseCursorPosition: b, mouseButton: .left) {
+        e.flags = []; e.post(tap: .cghidEventTap)
+    }
+    Thread.sleep(forTimeInterval: 0.04)
 }
 
 // Apps Sidekick may point at but never type or click in: typing into a terminal would run commands
@@ -1600,6 +1623,7 @@ case "--self-test":
     check("wait at the end after a key can end early", reactWaits(["fill", "key", "wait"]) == [2])
     check("a wait first or after typing runs in full", reactWaits(["wait", "type", "wait", "read_window"]).isEmpty)
     check("each wait after a click counts", reactWaits(["click_at", "wait", "click_at", "wait", "take_screenshot"]) == [1, 3])
+    check("wait after a drag, before a screenshot, can end early", reactWaits(["drag", "wait", "take_screenshot"]) == [1])
     // A guess fitted to the pixels: a dark page with a light square at 30,10 (20×20) and a smaller one at 70,40 (6×6).
     func canvas(_ w: Int, _ h: Int, _ rects: [CGRect]) -> [UInt8] {
         var b = [UInt8](repeating: 0, count: w * h * 4)
@@ -1894,14 +1918,21 @@ case "act":
             out(["ok": false, "error": "Blocked for safety: \(name) came to the front, and I never type or click in it.", "done": done])
         }
         // Raw keys and typing land in the front app: if another app took over, stop instead of typing into it.
-        if ["key", "type", "click_at"].contains(what), frontPid() != w.pid, !bringToFront(w, app) {
+        if ["key", "type", "click_at", "drag"].contains(what), frontPid() != w.pid, !bringToFront(w, app) {
             let other = NSWorkspace.shared.frontmostApplication?.localizedName ?? "another app"
             out(["ok": false, "error": "Step \(i + 1): \(other) is in front instead of \(w.app), so I stopped before typing into the wrong app.", "done": done])
         }
-        if what == "click_at", let x = s["x"] as? Double, let y = s["y"] as? Double {
-            let gx = (s["global"] as? Bool ?? false) ? x : w.x + x, gy = (s["global"] as? Bool ?? false) ? y : w.y + y
-            if let under = windows().first(where: { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h).contains(CGPoint(x: gx, y: gy)) }), let name = handsOff(under.pid) {
-                out(["ok": false, "error": "Blocked for safety: that spot is on \(name), and I never click in it.", "done": done])
+        if what == "click_at" || what == "drag", let x = s["x"] as? Double, let y = s["y"] as? Double {
+            let global = s["global"] as? Bool ?? false
+            var spots = [CGPoint(x: global ? x : w.x + x, y: global ? y : w.y + y)]
+            // A drag touches both ends: the release point must be as clear as the press.
+            if what == "drag", let x2 = s["x2"] as? Double, let y2 = s["y2"] as? Double {
+                spots.append(CGPoint(x: global ? x2 : w.x + x2, y: global ? y2 : w.y + y2))
+            }
+            for pt in spots {
+                if let under = windows().first(where: { CGRect(x: $0.x, y: $0.y, width: $0.w, height: $0.h).contains(pt) }), let name = handsOff(under.pid) {
+                    out(["ok": false, "error": "Blocked for safety: that spot is on \(name), and I never click in it.", "done": done])
+                }
             }
         }
         switch what {
@@ -2196,6 +2227,19 @@ case "act":
             if pauseAfterClick(next: i + 1 < steps.count ? steps[i + 1]["do"] as? String : nil) { Thread.sleep(forTimeInterval: 0.3) }
             done.append("clicked at \(Int(x)),\(Int(y))")
             clickedSpot = true
+        case "drag":
+            // Press at one spot, release at another: a clip on a timeline, a slider, a card. Points follow
+            // click_at's rule: the window's top-left, or screen points when "global" is set.
+            guard let x = s["x"] as? Double, let y = s["y"] as? Double, let x2 = s["x2"] as? Double, let y2 = s["y2"] as? Double else { out(["ok": false, "error": "Step \(i + 1): drag needs x, y, x2 and y2", "done": done]) }
+            let global = s["global"] as? Bool ?? false
+            let p = global ? CGPoint(x: x, y: y) : CGPoint(x: w.x + x, y: w.y + y)
+            let q = global ? CGPoint(x: x2, y: y2) : CGPoint(x: w.x + x2, y: w.y + y2)
+            emitStep(i, "drag", nil, at: p)
+            let secs = min(3, max(0.15, (s["seconds"] as? Double) ?? 0.4))
+            // No AX fallback exists for a drag: background mode borrows the real cursor, like a real click does.
+            if inBackground { _ = withRealCursor { drag(p, q, secs) } } else { drag(p, q, secs) }
+            if pauseAfterClick(next: i + 1 < steps.count ? steps[i + 1]["do"] as? String : nil) { Thread.sleep(forTimeInterval: 0.3) }
+            done.append("dragged from \(Int(x)),\(Int(y)) to \(Int(x2)),\(Int(y2))")
         case "wait":
             let secs = min(5, (s["seconds"] as? Double) ?? 0.5)
             if let before = sigBefore, earlyWaits.contains(i) {
@@ -2217,7 +2261,7 @@ case "act":
         }
     }
     // A click or key may have changed the page: hand back what's there now, so no read_window round trip is needed.
-    let changing = steps.contains { ["click", "click_text", "press_button", "key", "click_at", "fill", "choose", "scroll", "set"].contains($0["do"] as? String ?? "") }
+    let changing = steps.contains { ["click", "click_text", "press_button", "key", "click_at", "fill", "choose", "scroll", "set", "drag"].contains($0["do"] as? String ?? "") }
     if changing {
         // After a switch to a window the plan opened, show that one while it is still open.
         let w2 = (switched ? windows().first { $0.id == w.id } : nil) ?? resolve(target) ?? w
