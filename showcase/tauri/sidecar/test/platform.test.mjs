@@ -68,6 +68,11 @@ assert.ok(!/exclusive control/.test(micTrouble('linux', 'busy')), 'a Windows-onl
 assert.match(micTrouble('win32', 'blocked'), /Let desktop apps access your microphone/);
 assert.match(micTrouble('win32', 'blocked'), /antivirus or work settings/, 'when the switches are already on');
 assert.ok(!/Windows/.test(micTrouble('linux', 'blocked')));
+// The helper names which switch reads Deny (#71): say that one, not all of them.
+assert.match(micTrouble('win32', 'blocked', 'desktop'), /switched off at "Let desktop apps access your microphone"/, 'the layer the helper named');
+assert.match(micTrouble('win32', 'blocked', 'machine'), /PC-wide "Microphone access" switch/);
+assert.match(micTrouble('win32', 'blocked', 'this-app'), /per-app block on Jarvis itself/);
+assert.match(micTrouble('win32', 'blocked', ''), /antivirus or work settings/, 'an unknown layer falls back');
 assert.match(micTrouble('win32', 'lost'), /Bluetooth/);
 assert.match(micTrouble('win32', 'failed', 'unsupported sample format I48'), /\(unsupported sample format I48\)/);
 assert.ok(micTrouble('win32', 'failed', 'x'.repeat(500)).length < 300, 'the system\'s words are cut short');

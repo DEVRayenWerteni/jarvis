@@ -40,6 +40,8 @@ const AREAS = {
     known: [
       ['E21', /Claude Code is updating/i, () => 'Claude Code is updating. Ask me again in a minute.'],
       ['E22', /not logged in|NotLoggedIn|\b401\b|unauthori[sz]ed|invalid_grant|token refresh failed|authentication_error|(?:invalid|incorrect).{0,6}api.?key/i, (c) => `My ${c.who} login stopped working. Sign in again.`, false, 'model'],
+      // Gemini says "API key not valid" (the words in the order the others don't) and names a region problem (#79).
+      ['E2B', /api.?key (?:is )?not valid|api_key_invalid|does not support (?:your )?region|location.?not.?supported/i, () => 'That key didn\'t work. Check it on the Model page.', false, 'model'],
       ['E23', /insufficient_quota|credit balance|billing|payment required|\b402\b/i, () => 'This account is out of credit. Top up or switch model.', false, 'model'],
       ['E24', /usage.?limit|quota|rate.?limit|\b429\b|too many requests/i, () => "I've hit this model's usage limit. Pick another model.", false, 'model'],
       ['E25', /context.{0,20}(?:length|window)|prompt is too long|too many tokens|maximum context|exceeds the available context/i, () => 'This chat got too long. Start a new one.'],
@@ -47,10 +49,11 @@ const AREAS = {
       // A model on this computer (Ollama, LM Studio) that didn't load or ran out of memory (#107). Before E28: Ollama's
       // "timed out waiting for llama runner to start" isn't the internet.
       ['E2A', /failed to load model|error loading model|model (?:is )?unloaded|no models? (?:are )?loaded|llama runner|requires more system memory|out of (?:video |device )?memory|insufficient memory/i, () => "The model didn't load. Check its app or pick a smaller one.", false, 'model'],
-      ['E27', /overloaded|\b5(?:0[0234]|29)\b|service unavailable|bad gateway|internal server error/i, (c) => `${c.who} is having trouble right now. Try again soon.`],
+      ['E27', /overloaded|\b5(?:0[0234]|29)\b|service unavailable|bad gateway|internal server error|DEADLINE_EXCEEDED|\bUNAVAILABLE\b/i, (c) => `${c.who} is having trouble right now. Try again soon.`],
       ['E28', NET, (c) => `Can't reach ${c.who}. Check your internet.`],
-      // The provider's own filter cut the answer off (Anthropic: "Output blocked by content filtering policy").
-      ['E29', /content.?filter|content (?:management )?policy|blocked by .{0,30}(?:filter|policy)/i, (c) => `${c.who}'s filter stopped that answer. Ask another way.`],
+      // The provider's own filter cut the answer off (Anthropic: "Output blocked by content filtering policy";
+      // Gemini stops the candidate on SAFETY or PROHIBITED_CONTENT).
+      ['E29', /content.?filter|content (?:management )?policy|blocked by .{0,30}(?:filter|policy)|finish.?reason.{0,24}safety|stopped.{0,16}safety|\bSAFETY\b|prohibited.?content|recitation/i, (c) => `${c.who}'s filter stopped that answer. Ask another way.`],
     ],
   },
   key: {
