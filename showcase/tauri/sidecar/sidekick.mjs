@@ -69,7 +69,7 @@ import { whatsNewOnStart } from './whatsnew.mjs';
 import { createMcp, createMcpTools } from './mcp.mjs';
 import { createLiveBrain } from './livebrain.mjs';
 import { guardTools } from './loopguard.mjs';
-import { deleteSkill, listSkills, readSkill, saveSkill, setExtraSkillsDir, skillIndex } from './skills.mjs';
+import { deleteSkill, listSkills, parseSkillFile, readSkill, saveSkill, setExtraSkillsDir, skillIndex } from './skills.mjs';
 import { accountNames, brainLayout, brainName, checkForm, checkSecondBrain, createBrain, desktopBrainDir, KEYS as BRAIN_KEYS, layoutFound, makeDesktopBrain, migrateBrain, resolveBrain, secondBrainBlock } from './secondbrain.mjs';
 import { getJob, jobBrief, jobsText, listJobs, markRun, nextJobDue, removeJob, takeDueJobs, updateJob } from './jobs.mjs';
 import { z } from 'zod';
@@ -3178,6 +3178,24 @@ function scheduleJobs() {
   }, wait);
 }
 scheduleJobs();
+
+// The starter skills (sidecar/skills-pack, copied beside the bundle by bundle.sh) seed into ~/Jarvis/Skills once
+// per pack version: absent-on-purpose deletions stick, a pack bump is what re-seeds. Never fatal — the app runs
+// fine without them.
+const SKILL_PACK = 1;
+async function seedSkillPack() {
+  if (config.skillsPack === SKILL_PACK) return;
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'skills-pack');
+  for (const file of (await fs.readdir(dir)).filter((f) => f.endsWith('.md'))) {
+    const slug = file.slice(0, -3);
+    if (listSkills().some((s) => s.slug === slug)) continue; // already there, keep the user's copy
+    const { name, description, steps } = parseSkillFile(await fs.readFile(path.join(dir, file), 'utf8'), slug);
+    await saveSkill({ name, description, steps });
+  }
+  config.skillsPack = SKILL_PACK;
+  saveConfig();
+}
+seedSkillPack().catch((e) => console.error('skills pack', e));
 // Away check-ins (away.mjs): idle time is the trigger instead of a clock. One background research run per away
 // spell, its report reaching the user through the usual agent news when they come back.
 let awayFired = false, awayLastAttempt = 0;
