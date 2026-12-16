@@ -104,10 +104,14 @@ export function micTrouble(platform, reason, detail = '') {
   switch (reason) {
     case 'busy':
       return `Another app has the microphone to itself. Close anything that might be recording (calls, streaming, recorders) and try again.${win ? ' Or untick "Allow applications to take exclusive control" in the mic\'s properties.' : ''}`;
-    case 'blocked':
-      return win
-        ? 'Windows won\'t let me use the microphone. In the Privacy settings I just opened, turn on microphone access and "Let desktop apps access your microphone". If they\'re on already, antivirus or work settings may be blocking it.'
-        : 'The system won\'t let me use the microphone. Check your privacy and sound settings, then try again.';
+    case 'blocked': {
+      if (!win) return 'The system won\'t let me use the microphone. Check your privacy and sound settings, then try again.';
+      // The helper names which switch reads Deny (machine/user/desktop/this-app); name that one instead of guessing.
+      const at = { machine: 'the PC-wide "Microphone access" switch', user: '"Let apps access your microphone"', desktop: '"Let desktop apps access your microphone"', 'this-app': 'a per-app block on Jarvis itself' }[String(detail)];
+      return at
+        ? `Windows has the microphone switched off at ${at}. Turn it on in the Privacy settings I just opened, then try again.`
+        : 'Windows won\'t let me use the microphone. In the Privacy settings I just opened, turn on microphone access and "Let desktop apps access your microphone". If they\'re on already, antivirus or work settings may be blocking it.';
+    }
     case 'lost':
       return 'The microphone cut out: it was unplugged, the input changed, or a Bluetooth headset switched modes. Try again.';
     case 'failed':

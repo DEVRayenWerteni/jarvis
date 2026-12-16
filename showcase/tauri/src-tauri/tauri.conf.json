@@ -30,9 +30,20 @@
     "macOS": {
       "minimumSystemVersion": "13.5"
     },
-    "createUpdaterArtifacts": false,
+    "createUpdaterArtifacts": true,
     "externalBin": [
       "binaries/jarvis-node"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY0QTVEOTU3Nzk0MTc1NjQKUldSa2RVRjVWOW1sOUgyNElSWDZWbitNckRzdm5lOUMwaGtnTit5WTBDL01oMGNnREFJQWJoc2oK",
+      "endpoints": [
+        "https://github.com/DEVRayenWerteni/jarvis/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

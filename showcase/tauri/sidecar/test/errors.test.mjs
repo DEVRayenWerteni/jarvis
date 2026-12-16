@@ -148,6 +148,13 @@ assert.match(details, /POST https:\/\/api\.example\.com\/v1\?api_key=<redacted> 
 assert.ok(detailsText({ ...problem, raw: 'y'.repeat(20000) }, {}, who).length < 6400, 'details stay a pasteable size');
 assert.match(detailsText(undefined), /^Jarvis error \? \(\?\)/, 'nothing to report still makes text');
 
+// ---- Gemini wording used to fall through to "Something went wrong (E20)" (#79)
+assert.equal(explain('reply', new Error('API key not valid. Please pass a valid API key.'), { who: 'Gemini' }).code, 'E2B');
+assert.equal(explain('reply', new Error('Generative Language API does not support your region'), { who: 'Gemini' }).code, 'E2B');
+assert.equal(explain('reply', new Error('The candidate was stopped due to SAFETY'), { who: 'Gemini' }).code, 'E29');
+assert.equal(explain('reply', new Error('status: DEADLINE_EXCEEDED while waiting'), { who: 'Gemini' }).code, 'E27');
+assert.equal(explain('reply', new Error('zxqv never seen before'), { who: 'Gemini' }).code, 'E20', 'the fallback still holds the rest');
+
 // Regression: prompt() kept readyAgent()'s message in a local `problem`, hiding problem(), so a failed request
 // crashed with "problem is not a function" instead of saying what went wrong.
 {

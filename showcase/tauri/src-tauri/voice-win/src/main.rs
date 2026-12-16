@@ -453,7 +453,7 @@ impl Voice {
             return self.cancel();
         }
         if !keys::mic_allowed() {
-            emit(json!({ "type": "error", "code": "permission", "what": "microphone" }));
+            emit(json!({ "type": "error", "code": "permission", "what": "microphone", "denied": keys::mic_denied() }));
             return self.cancel();
         }
         if self.source.is_none() {
@@ -879,12 +879,13 @@ fn arg(args: &[String], name: &str) -> Option<String> {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     if args.iter().any(|a| a == "--perms") {
-        emit(json!({ "type": "perms", "mic": if keys::mic_allowed() { "granted" } else { "denied" }, "input": audio::has_input() }));
+        emit(json!({ "type": "perms", "mic": if keys::mic_allowed() { "granted" } else { "denied" }, "mic_denied": keys::mic_denied(), "input": audio::has_input() }));
         return;
     }
     if args.iter().any(|a| a == "--devices") {
         let mut v = audio::devices();
         v["mic_allowed"] = json!(keys::mic_allowed());
+        v["mic_denied"] = json!(keys::mic_denied());
         emit(v);
         return;
     }

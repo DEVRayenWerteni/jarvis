@@ -28,6 +28,31 @@ pub struct Held {
     pub altgr: bool,
 }
 
+/// ConsentStore names a desktop app's per-app entry by its full path with backslashes swapped for `#`.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn consent_subkey(path: &std::path::Path) -> String {
+    path.to_string_lossy().replace('\\', "#")
+}
+
+/// Which of Settings' microphone switches reads Deny, outermost first: the PC-wide one, this user's, the
+/// desktop-apps switch, then our own per-app entry — a leftover Deny there blocks only Jarvis while every
+/// toggle in Settings reads on (#71).
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn denied_layer(machine: Option<&str>, user: Option<&str>, desktop: Option<&str>, app: Option<&str>) -> Option<&'static str> {
+    let deny = |v: Option<&str>| v.is_some_and(|v| v.eq_ignore_ascii_case("Deny"));
+    if deny(machine) {
+        Some("machine")
+    } else if deny(user) {
+        Some("user")
+    } else if deny(desktop) {
+        Some("desktop")
+    } else if deny(app) {
+        Some("this-app")
+    } else {
+        None
+    }
+}
+
 #[cfg(windows)]
 mod imp {
     use super::*;
@@ -69,19 +94,28 @@ mod imp {
 
     /// Windows has no prompt for desktop apps: the microphone is either allowed or switched off in
     /// Settings > Privacy & security > Microphone (for the whole PC, for this user, or for desktop apps).
-    pub fn mic_allowed() -> bool {
+    /// Reports which switch is off so the spoken advice can name it instead of guessing.
+    pub fn mic_denied() -> Option<&'static str> {
         use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ};
         const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone";
         let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
-        let denied = |root: HKEY, sub: &str| {
+        let read = |root: HKEY, sub: &str| -> Option<String> {
             let (sub, name) = (wide(sub), wide("Value"));
             let mut buf = [0u16; 16];
             let mut size = (buf.len() * 2) as u32;
             // SAFETY: valid NUL-terminated strings and a buffer whose byte size is passed in `size`.
             let rc = unsafe { RegGetValueW(root, sub.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut size) };
-            rc == 0 && String::from_utf16_lossy(&buf[..(size as usize / 2).saturating_sub(1)]).eq_ignore_ascii_case("Deny")
+            (rc == 0).then(|| String::from_utf16_lossy(&buf[..(size as usize / 2).saturating_sub(1)]))
         };
-        !(denied(HKEY_LOCAL_MACHINE, KEY) || denied(HKEY_CURRENT_USER, KEY) || denied(HKEY_CURRENT_USER, &format!(r"{KEY}\NonPackaged")))
+        let machine = read(HKEY_LOCAL_MACHINE, KEY);
+        let user = read(HKEY_CURRENT_USER, KEY);
+        let desktop = read(HKEY_CURRENT_USER, &format!(r"{KEY}\NonPackaged"));
+        let app = std::env::current_exe().ok().and_then(|p| read(HKEY_CURRENT_USER, &format!(r"{KEY}\NonPackaged\{}", consent_subkey(&p))));
+        denied_layer(machine.as_deref(), user.as_deref(), desktop.as_deref(), app.as_deref())
+    }
+
+    pub fn mic_allowed() -> bool {
+        mic_denied().is_none()
     }
 }
 
@@ -158,6 +192,11 @@ mod imp {
     pub fn mic_allowed() -> bool {
         true
     }
+
+    /// No consent registry on Linux, so no layer can be named.
+    pub fn mic_denied() -> Option<&'static str> {
+        None
+    }
 }
 
 // Elsewhere there's no hotkey (only {"cmd":"listen"} starts a take) and no privacy switch to read.
@@ -172,6 +211,11 @@ mod imp {
     }
     pub fn mic_allowed() -> bool {
         true
+    }
+
+    /// No consent registry elsewhere either, so no layer can be named.
+    pub fn mic_denied() -> Option<&'static str> {
+        None
     }
 }
 
@@ -223,5 +267,22 @@ mod tests {
         assert!(!x11_session(Some("Wayland"), None, Some(":0")));
         assert!(!x11_session(Some("tty"), None, None));
         assert!(!x11_session(Some("x11"), Some(""), Some("")));
+    }
+
+    #[test]
+    fn a_denied_consent_layer_names_the_switch_that_is_off() {
+        assert_eq!(denied_layer(Some("Deny"), None, None, None), Some("machine"));
+        assert_eq!(denied_layer(Some("Allow"), Some("deny"), None, None), Some("user"));
+        assert_eq!(denied_layer(None, None, Some("Deny"), None), Some("desktop"));
+        assert_eq!(denied_layer(None, None, None, Some("Deny")), Some("this-app"));
+        assert_eq!(denied_layer(Some("Allow"), Some("Allow"), Some("Allow"), None), None);
+    }
+
+    #[test]
+    fn the_per_app_consent_key_is_the_exe_path_with_hash_marks() {
+        assert_eq!(
+            consent_subkey(std::path::Path::new(r"C:\Program Files\Jarvis\voice-win.exe")),
+            "C:#Program Files#Jarvis#voice-win.exe"
+        );
     }
 }

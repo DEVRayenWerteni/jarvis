@@ -29,3 +29,7 @@ node_modules/
 dist/
 target/
 showcase/tauri/sidecar/coverage/
+
+# The updater's signing key: only ever in the repo secret TAURI_SIGNING_PRIVATE_KEY, never in git
+updater-key.pem
+updater-key.pem.pub
