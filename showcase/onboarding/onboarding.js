@@ -568,11 +568,11 @@
   const replies = {
     pick: null, prov: null, saving: false, changing: false, // prov: the service picked here, before its key is saved // changing: replacing a key that's already saved
     mode: () => replies.pick ?? (state?.replies === 'voice' ? 'voice' : 'text'),
-    tts: () => replies.prov ?? (TTS[state?.tts] ? state.tts : 'fish'),
+    tts: () => replies.prov ?? (TTS[state?.tts] ? state.tts : 'voicestudio'),
     // VoiceStudio has no key: it counts once it's picked and answering.
     hasKey: (p = replies.tts()) => (TTS[p]?.local ? state?.tts === p && !!state?.studio?.ok : !!state?.[`${p}Key`]),
     // Voice is on with the service shown here.
-    on: () => state?.replies === 'voice' && replies.hasKey() && (state?.tts ?? 'fish') === replies.tts(),
+    on: () => state?.replies === 'voice' && replies.hasKey() && (state?.tts ?? 'voicestudio') === replies.tts(),
     // Live (picked on the brain step) talks back itself in Gemini's voice: no Text or Voice pick, no service, no key
     // (Live already has its Gemini key), just which voice. It's saved as the Live voice (ob_livevoice).
     live: () => state?.voiceMode === 'live',

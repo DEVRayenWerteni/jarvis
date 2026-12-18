@@ -29,6 +29,14 @@ export const PROVIDERS = {
   gemini: { id: 'gemini', name: 'Gemini', Voice: GeminiVoice, account: geminiAccount, models: GEMINI_MODELS, pick: GEMINI_MODEL, freeModel: null, rate: GEMINI_RATE, play: Math.round(GEMINI_RATE * GEMINI_PITCH), defaultVoice: GEMINI_DEFAULT_VOICE, warmDelay: 15_000 },
 };
 
+// A keyed pick with no key can't speak: the local VoiceStudio (no key, ever) takes over, and spoken replies go on
+// when they were off because of that pick — so a keyless install still talks. A pick that can speak is left alone
+// (its key, or VoiceStudio itself). Returns only what changes: { tts, replies } or {}.
+export function healVoicePick({ tts, local, on, replies }) {
+  if (local || on) return {};
+  return { tts: 'voicestudio', ...(replies === 'text' ? { replies: 'voice' } : {}) };
+}
+
 // Silence trimmed from both ends (a little kept), so a beat starts the moment it plays.
 export function trimSilence(pcm, rate) {
   const s = new Int16Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.byteLength & ~1))), loud = 500, pad = Math.round(rate * 0.04);

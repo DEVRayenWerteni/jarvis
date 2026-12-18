@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createSpeaker, BEATS, bundledBeats, PROVIDERS, trimSilence, voiceProblemText } from '../speaker.mjs';
+import { createSpeaker, BEATS, bundledBeats, healVoicePick, PROVIDERS, trimSilence, voiceProblemText } from '../speaker.mjs';
 import { FISH_MODELS } from '../fish.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -547,4 +547,17 @@ console.log('bundled beats: passed');
   assert.deepEqual(feels, [['joy', 7], [null, 26], ['sad', 35]], 'the beat and spoken text before each; no repeat; no cue is a plain face');
   assert.ok(out.filter((m) => 'feel' in m).every((m) => m.id === r.id && m.kind === 'speech'));
   console.log('speaker feeling tests: passed');
+}
+
+// ---- a pick that can't speak is rescued by the local VoiceStudio, so keyless installs still talk
+{
+  assert.deepEqual(healVoicePick({ tts: 'fish', local: false, on: false, replies: 'text' }), { tts: 'voicestudio', replies: 'voice' }, 'no key: VoiceStudio takes over and replies go on');
+  assert.deepEqual(healVoicePick({ tts: 'gemini', local: false, on: false, replies: 'voice' }), { tts: 'voicestudio' }, 'spoken already: only the pick changes');
+  assert.deepEqual(healVoicePick({ tts: 'fish', local: false, on: true, replies: 'text' }), {}, 'a keyed service with its key keeps its voice, and text stays text');
+  assert.deepEqual(healVoicePick({ tts: 'voicestudio', local: true, on: true, replies: 'text' }), {}, 'VoiceStudio already speaks; replies stay the user\'s choice');
+  // The wiring: VoiceStudio is the default voice, and the rescue runs once the keys are read.
+  const side = readFileSync(new URL('../sidekick.mjs', import.meta.url), 'utf8');
+  assert.match(side, /tts: 'voicestudio'/, 'VoiceStudio is the default voice');
+  assert.match(side, /healVoicePick\(\{ tts: tts\(\)\.id/, 'the keyless pick is healed after the keys are read');
+  console.log('voice heal tests: passed');
 }
