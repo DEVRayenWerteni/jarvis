@@ -46,7 +46,7 @@ import { describeMarks } from './marks.mjs';
 import { faviconFor } from './draw.mjs';
 import { QUESTIONS, openNote, answerTurn, wantsSkip, endsChat, splitTurn, plain, stripNote, tourBeats, goalFrom, showcaseBeats } from './intro.mjs';
 import { SpeechText, CueFilter, VOICE_CUES, LISTEN_SECS, listenWait, listensAfter } from './speech.mjs';
-import { createSpeaker, voiceProblemText, voiceWhy } from './speaker.mjs';
+import { createSpeaker, healVoicePick, voiceProblemText, voiceWhy } from './speaker.mjs';
 import { LITE_BUDGET, LITE_TOOLS, LITE_TURNS, liteSystem } from './lite.mjs';
 import { handoffNote } from './quote.mjs';
 import { DELEGATE_MODES, SUBAGENTS, activeCrew, crewText, delegateNote, findSubagent } from './subagents.mjs';
@@ -144,9 +144,10 @@ const DEFAULTS = {
   voiceMode: DEFAULT_VOICE_MODE, // how I talk: 'classic' (speech to text, the brain, text to speech) or 'live' (a Gemini Live call)
   liveVoice: null, // the Gemini Live voice (a prebuilt one); null follows the look's Gemini voice
   liveModel: DEFAULT_LIVE_MODEL, // the Gemini Live model
-  replies: 'text', // 'voice': spoken (with Fish Audio or Gemini) as well as shown
+  replies: 'text', // 'voice': spoken (with VoiceStudio, Fish Audio or Gemini) as well as shown
   speechLang: 'auto', // the language talking is recognised in (macOS): 'auto' follows the Mac's language list, or a locale like 'ar-SA'
-  tts: 'fish', // which one speaks: 'fish' (Fish Audio), 'gemini' or 'voicestudio' (the VoiceStudio app on this computer)
+  tts: 'voicestudio', // which one speaks: 'voicestudio' (the VoiceStudio app on this computer — no key, the default),
+  // 'fish' (Fish Audio) or 'gemini' (both need their own key)
   studioSpeak: 'short', // how much VoiceStudio says out loud: 'short', 'medium' or 'full' (it renders slower than real time)
   studioVoices: {}, // look → its VoiceStudio voice (a saved profile id; none: the selected engine's default voice)
   fishModel: FISH_CHOICES[0].id, // Drama 3 (most expressive) or S2.1 Pro (natural pace, cheaper)
@@ -316,6 +317,12 @@ const voiceKeysLoaded = retryLoad(async () => {
     ttsKeys[t.id] = kind;
     if (k && t === tts() && !speech.on) speech.setKey(k);
   }
+  // Every key read above succeeded and the pick still can't speak: VoiceStudio takes over and replies go on, so a
+  // keyless install talks. Raw config only — setTts/setReplies await this very promise.
+  const heal = healVoicePick({ tts: tts().id, local: tts().local, on: speech.on, replies: config.replies });
+  if (heal.tts) { config.tts = heal.tts; aimSpeaker(heal.tts); console.log('voice: no key for the pick — speaking through VoiceStudio'); }
+  if (heal.replies) config.replies = heal.replies;
+  if (heal.tts || heal.replies) { agentStale = true; saveConfig(); if (onboarding) obState(); }
   menu();
 }, { onError: (e) => console.error('voice key', e.message) });
 

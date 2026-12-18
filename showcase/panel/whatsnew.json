@@ -10,7 +10,8 @@
         { "kind": "new", "title": "Starter skills in the box", "text": "Video (ffmpeg) and Premiere skills seed into Skills on first run." },
         { "kind": "new", "title": "Updates install themselves", "text": "New releases download, verify their signature and swap in." },
         { "kind": "fixed", "title": "Windows names the mic switch", "text": "A blocked microphone now says which Settings switch is off." },
-        { "kind": "fixed", "title": "Real words for Gemini errors", "text": "Bad keys, regions and safety stops say what happened, not E20." }
+        { "kind": "fixed", "title": "Real words for Gemini errors", "text": "Bad keys, regions and safety stops say what happened, not E20." },
+        { "kind": "new", "title": "Voice with no key at all", "text": "VoiceStudio is the default voice: replies speak with no AI key anywhere." }
       ]
     },
     {
