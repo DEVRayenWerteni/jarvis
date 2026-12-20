@@ -37,7 +37,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMyMzk0N0M4QUVBQkIxNDkKUldSSnNhdXV5RWM1TWw1Qlc1dm13aVgydHNndjcxRDQ3QmtBazNGSWlaWWJReFFYSWsrVTBIdWUK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDE3N0NBQkIxQjg3ODdCNDIKUldSQ2UzaTRzYXQ4RjJUeFdDcU5kS1ZpTy9jYUFnekdJbWVRWDRucXhReldrbUFuYTFheXQ3MWgK",
       "endpoints": [
         "https://github.com/DEVRayenWerteni/jarvis/releases/latest/download/latest.json"
       ],
